@@ -134,7 +134,7 @@ $$($(2)_BASENAME).elf: $(SRC_COMMON) $$(SRC_$(1)) $(xSRC) $(xLDSCRIPT)
 	$(if $(SVD_$(1)),$(QUIET)$(CP) -f $$(SVD_$(1)) $(OBJ)/debug.svd)
 # also copy the openocd.cfg from the MCU directory to obj/openocd.cfg for auto config of Cortex-Debug
 # in vscode
-	$(if $(NATIVE_$(1)),,$(QUIET)$(CP) -f $(HAL_FOLDER_$(1))/openocd.cfg $(OBJ)$(DSEP)openocd.cfg > $(NUL))
+	$(if $(or $(NATIVE_$(1)),$(NO_OPENOCD_$(1))),,$(QUIET)$(CP) -f $(HAL_FOLDER_$(1))/openocd.cfg $(OBJ)$(DSEP)openocd.cfg > $(NUL))
 endef
 
 # The Windows board workflow uses native Make and the ARM SDK. Keep SITL

@@ -70,6 +70,7 @@ class InputSettingsTests(unittest.TestCase):
 #include "version.h"
 #include "targets.h"
 EEprom_t eepromBuffer;
+uint8_t demag_cut_shift;
 static EEprom_t stored;
 static uint8_t eeprom_settings_dirty;
 static unsigned writes;
@@ -92,6 +93,7 @@ void seed(void) {
     stored.version.major = VERSION_MAJOR;
     stored.version.minor = VERSION_MINOR;
     stored.brake_on_zero_throttle = 0; // Already valid; not a legacy repair case.
+    stored.demag_comp = 0; // Already valid; out-of-range values are cleared on load.
     stored.bi_direction = 0;
     stored.input_type = DSHOT_IN;
     stored.disable_stick_calibration = 0;

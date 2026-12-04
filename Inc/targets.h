@@ -45,8 +45,10 @@
 // #define GD32SKYSTARS25
 // #define GD32SKYSTARS30
 // #define GD32SKYSTARS40
-// #define EPROPELLED_G431_CAN
-// #define EPROPELLED_4in1_G431_CAN
+// #define EPROPELLED_6S_G431_CAN
+// #define EPROPELLED_12S_G431_CAN
+// #define EPROPELLED_6S_4in1_G431_CAN
+// #define EPROP_SKYLARK_6S_G431_CAN
 
 #endif
 
@@ -57,9 +59,9 @@
 // #define USE_ADC_INPUT
 // #define USE_ALKAS_DEBUG_LED
 
-#ifdef EPROPELLED_G431_CAN
-#define FIRMWARE_NAME "EPROPG4_40A"
-#define FILE_NAME "EPROPELLED_G431_CAN"
+#ifdef EPROPELLED_6S_G431_CAN
+#define FIRMWARE_NAME "EP G4_6S"
+#define FILE_NAME "EPROPELLED_6S_G431_CAN"
 #define DRONECAN_SUPPORT 1
 #define DRONECAN_NODE_NAME "com.epropelled.esc"
 #define DEAD_TIME 120
@@ -74,9 +76,26 @@
 #define HAVE_CONVERT_TEMPERATURE
 #endif
 
-#ifdef EPROPELLED_4in1_G431_CAN
-#define FIRMWARE_NAME "EPROPG4_40A"
-#define FILE_NAME "EPROPELLED_4in1_G431_CAN"
+#ifdef EPROPELLED_12S_G431_CAN
+#define FIRMWARE_NAME "EP_G4_12S"
+#define FILE_NAME "EPROPELLED_12S_G431_CAN"
+#define DRONECAN_SUPPORT 1
+#define DRONECAN_NODE_NAME "com.epropelled.esc"
+#define DEAD_TIME 120
+#define HARDWARE_GROUP_G4_G
+#define TARGET_STALL_PROTECTION_INTERVAL 20000
+#define USE_SERIAL_TELEMETRY
+#define USE_RGB_LED
+#define CURRENT_OFFSET            1650
+#define MILLIVOLT_PER_AMP         -9      // Really it is 8.8; negative because current polarity is inverted on Single ESC
+#define TARGET_VOLTAGE_DIVIDER    210
+#define USE_LMT87
+#define HAVE_CONVERT_TEMPERATURE
+#endif
+
+#ifdef EPROPELLED_6S_4in1_G431_CAN
+#define FIRMWARE_NAME "EP_G4_6S4IN1"
+#define FILE_NAME "EPROPELLED_6S_4in1_G431_CAN"
 #define DEAD_TIME 120
 #define DRONECAN_SUPPORT 1
 #define DRONECAN_NODE_NAME "com.epropelled.esc_4in1"
@@ -85,9 +104,26 @@
 #define USE_SERIAL_TELEMETRY
 #define USE_RGB_LED
 #define CURRENT_OFFSET            1650
-#define MILLIVOLT_PER_AMP         13      // Really it is 13.2
+#define MILLIVOLT_PER_AMP         9     // Really it is 8.8
 #define TARGET_VOLTAGE_DIVIDER    105
 #define USE_NTC
+#define HAVE_CONVERT_TEMPERATURE
+#endif
+
+#ifdef EPROP_SKYLARK_6S_G431_CAN
+#define FIRMWARE_NAME "EP_G4_6SSKY"
+#define FILE_NAME "EPROP_SKYLARK_6S_G431_CAN"
+#define DEAD_TIME 120
+#define DRONECAN_SUPPORT 1
+#define DRONECAN_NODE_NAME "com.epropelled.esc_skylark"
+#define HARDWARE_GROUP_G4_F
+#define TARGET_STALL_PROTECTION_INTERVAL 20000
+#define USE_SERIAL_TELEMETRY
+#define USE_RGB_LED
+#define CURRENT_OFFSET            1650
+#define MILLIVOLT_PER_AMP         -9
+#define TARGET_VOLTAGE_DIVIDER    105
+#define USE_MCP9700
 #define HAVE_CONVERT_TEMPERATURE
 #endif
 

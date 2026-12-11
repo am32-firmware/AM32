@@ -24,7 +24,7 @@ include $(ROOT)/make/tools.mk
 
 # supported MCU types
 
-MCU_TYPES := E230 F031 F051 F415 F421 G071 L431 G431 V203 G031 A153 SITL
+MCU_TYPES := E230 F031 F051 F415 F421 G051 G071 L431 G431 V203 G031 A153 SITL
 
 MCU_TYPE := NONE
 
@@ -104,7 +104,14 @@ $$($(2)_BASENAME).bin: $$($(2)_BASENAME).elf
 	$(QUIET)$(CP) -f $$(<) $(OBJ)$(DSEP)debug.elf > $(NUL)
 
 # check for CAN support
-$(eval xLDSCRIPT := $$(if $$(call has_can_suffix,$$(2)),$(LDSCRIPT_CAN_$(1)),$(LDSCRIPT_$(1))))
+$(eval xLDSCRIPT_TEMPLATE := $$(if $$(call has_can_suffix,$$(2)),$(LDSCRIPT_CAN_$(1)),$(LDSCRIPT_$(1))))
+$(eval xLDSCRIPT := $(if $(PREPROCESS_LDSCRIPT_$(1)),$(BIN_DIR)/$(2).ld,$(xLDSCRIPT_TEMPLATE)))
+
+# G0 linker preprocessing uses the same board selection as the C compilation.
+# Per-target outputs prevent one board's layout leaking into another build.
+$(if $(PREPROCESS_LDSCRIPT_$(1)),$(xLDSCRIPT): $(xLDSCRIPT_TEMPLATE) Inc/targets.h
+	$$(QUIET)$$(MKDIR) -p $(OBJ)
+	$$(QUIET)$(xCC) -E -P -x c -DUSE_MAKE -D$(2) -IInc $$< -o $$@)
 $(eval xCFLAGS := $$(if $$(call has_can_suffix,$$(2)),$(CFLAGS_CAN_$(1))))
 $(eval xSRC := $$(if $$(call has_can_suffix,$$(2)),$(SRC_CAN_$(1))))
 
@@ -118,7 +125,7 @@ LDFLAGS_$(2) = $(xLDFLAGS_COMMON) $(LDFLAGS_$(1)) $(if $(xLDSCRIPT),-T$(xLDSCRIP
 
 -include $$($(2)_BASENAME).d
 
-$$($(2)_BASENAME).elf: $(SRC_COMMON) $$(SRC_$(1)) $(xSRC)
+$$($(2)_BASENAME).elf: $(SRC_COMMON) $$(SRC_$(1)) $(xSRC) $(xLDSCRIPT)
 	@$(ECHO) Compiling $$(notdir $$@)
 	$(QUIET)$(MKDIR) -p $(OBJ)
 	$(QUIET)$(xCC) $$(CFLAGS_$(2)) $$(LDFLAGS_$(2)) -MMD -MP -MF $$(@:.elf=.d) -o $$(@) $(SRC_COMMON) $$(SRC_$(1)) $(xSRC) $(LDLIBS_$(1))
@@ -127,7 +134,7 @@ $$($(2)_BASENAME).elf: $(SRC_COMMON) $$(SRC_$(1)) $(xSRC)
 	$(if $(SVD_$(1)),$(QUIET)$(CP) -f $$(SVD_$(1)) $(OBJ)/debug.svd)
 # also copy the openocd.cfg from the MCU directory to obj/openocd.cfg for auto config of Cortex-Debug
 # in vscode
-	$(if $(NATIVE_$(1)),,$(QUIET)$(CP) -f Mcu$(DSEP)$(call lc,$(1))$(DSEP)openocd.cfg $(OBJ)$(DSEP)openocd.cfg > $(NUL))
+	$(if $(NATIVE_$(1)),,$(QUIET)$(CP) -f $(HAL_FOLDER_$(1))/openocd.cfg $(OBJ)$(DSEP)openocd.cfg > $(NUL))
 endef
 
 # The Windows board workflow uses native Make and the ARM SDK. Keep SITL

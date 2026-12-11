@@ -1,14 +1,15 @@
-MCU := G071
+MCU := $(if $(G0_MCU),$(G0_MCU),G071)
 PART := STM32G071xx
 
 MCU_LC := $(call lc,$(MCU))
 
 TARGETS_$(MCU) := $(call get_targets,$(MCU))
 
-HAL_FOLDER_$(MCU) := $(HAL_FOLDER)/$(MCU_LC)
+HAL_FOLDER_$(MCU) := $(HAL_FOLDER)/g071
 
 MCU_$(MCU) := -mcpu=cortex-m0 -mthumb
-LDSCRIPT_$(MCU) := $(wildcard $(HAL_FOLDER_$(MCU))/*.ld)
+LDSCRIPT_$(MCU) := $(HAL_FOLDER_$(MCU))/STM32G071GBUX_FLASH.ld
+PREPROCESS_LDSCRIPT_$(MCU) := 1
 
 SRC_BASE_DIR_$(MCU) := \
 	$(HAL_FOLDER_$(MCU))/Startup \

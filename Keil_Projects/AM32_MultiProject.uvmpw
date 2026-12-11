@@ -41,6 +41,10 @@
 
   <project>
     <PathAndName>.\Am32G031.uvprojx</PathAndName>
+  </project>
+
+  <project>
+    <PathAndName>.\Am32G051.uvprojx</PathAndName>
     <NodeIsActive>1</NodeIsActive>
     <NodeIsExpanded>1</NodeIsExpanded>
   </project>

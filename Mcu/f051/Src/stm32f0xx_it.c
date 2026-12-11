@@ -126,7 +126,7 @@ void DMA1_Channel4_5_IRQHandler(void)
             LL_DMA_ClearFlag_HT5(DMA1);
         }
     }
-    if (LL_DMA_IsActiveFlag_TC5(DMA1) == 1) {
+    if (LL_DMA_IsEnabledIT_TC(DMA1, LL_DMA_CHANNEL_5) && LL_DMA_IsActiveFlag_TC5(DMA1)) {
         LL_DMA_ClearFlag_GI5(DMA1);
         LL_DMA_DisableChannel(DMA1, LL_DMA_CHANNEL_5);
         transfercomplete();

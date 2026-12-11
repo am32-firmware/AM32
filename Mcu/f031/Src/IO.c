@@ -16,7 +16,6 @@ char ic_timer_prescaler = (CPU_FREQUENCY_MHZ / 6);
 // char output_timer_prescaler;
 // int buffersize = 32;
 // int smallestnumber = 20000;
-uint32_t dma_buffer[64];
 volatile char out_put = 0;
 // char buffer_divider = 44;
 // int dshot_runout_timer = 62500;
@@ -180,8 +179,13 @@ void receiveDshotDma()
         LL_DMA_GetDataTransferDirection(DMA1, INPUT_DMA_CHANNEL));
 #endif
     LL_DMA_SetDataLength(DMA1, INPUT_DMA_CHANNEL, buffersize);
-    LL_DMA_EnableIT_TC(DMA1, INPUT_DMA_CHANNEL);
-    LL_DMA_EnableIT_TE(DMA1, INPUT_DMA_CHANNEL);
+    if (buffersize == CRSF_EDGES) {
+        LL_DMA_SetMemorySize(DMA1, INPUT_DMA_CHANNEL, LL_DMA_MDATAALIGN_HALFWORD);
+        LL_DMA_SetMode(DMA1, INPUT_DMA_CHANNEL, LL_DMA_MODE_CIRCULAR);
+    } else {
+        LL_DMA_EnableIT_TC(DMA1, INPUT_DMA_CHANNEL);
+        LL_DMA_EnableIT_TE(DMA1, INPUT_DMA_CHANNEL);
+    }
     LL_DMA_EnableChannel(DMA1, INPUT_DMA_CHANNEL);
 #ifdef USE_TIMER_2_CHANNEL_4
     LL_TIM_EnableDMAReq_CC4(IC_TIMER_REGISTER);

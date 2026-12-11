@@ -6,14 +6,37 @@
  */
 
 #include "IO.h"
+#include "common.h"
 
 char ic_timer_prescaler = (CPU_FREQUENCY_MHZ / 5);	//Used to detect input type (Dshot300, Dshot600 and PWM400). Divide by 8 is best for MCXA153 at 96MHz CPU
-uint32_t dma_buffer[64] = { 0 };
 char out_put = 0;
 uint8_t buffer_padding = 0;
 
 extern volatile uint32_t gcrnumber;
 volatile char sync_dshot = 0;
+
+static void startCrsfDma(void)
+{
+    // CTIMER only requests DMA on matches. Use each GPIO edge to sample
+    // the free-running timer with the same DMA channel used for DShot.
+    CTIMER0->MCR = 0;
+    resetInputCaptureTimer();
+    modifyReg32(&INPUT_PIN_PORT->PCR[INPUT_PIN], PORT_PCR_MUX_MASK,
+                PORT_PCR_MUX(0) | PORT_PCR_IBE(1));
+    DMA0->CH[DMA_CH_DshotPWM].CH_MUX = 0;
+    DMA0->CH[DMA_CH_DshotPWM].CH_MUX = kDma0RequestMuxGpio1PinEventRequest0;
+    DMA0->CH[DMA_CH_DshotPWM].TCD_CSR = 0;
+    DMA0->CH[DMA_CH_DshotPWM].TCD_SADDR = (uint32_t)&CTIMER0->TC;
+    DMA0->CH[DMA_CH_DshotPWM].TCD_SOFF = 0;
+    DMA0->CH[DMA_CH_DshotPWM].TCD_ATTR = DMA_TCD_ATTR_SSIZE(2) | DMA_TCD_ATTR_DSIZE(2);
+    DMA0->CH[DMA_CH_DshotPWM].TCD_NBYTES_MLOFFNO = 4;
+    DMA0->CH[DMA_CH_DshotPWM].TCD_DADDR = (uint32_t)signal_capture.crsf;
+    DMA0->CH[DMA_CH_DshotPWM].TCD_DLAST_SGA = -(int32_t)sizeof(signal_capture.crsf);
+    DMA0->CH[DMA_CH_DshotPWM].TCD_CITER_ELINKNO = CRSF_EDGES;
+    DMA0->CH[DMA_CH_DshotPWM].TCD_BITER_ELINKNO = CRSF_EDGES;
+    DMA0->CH[DMA_CH_DshotPWM].CH_CSR = DMA_CH_CSR_ERQ(1);
+    INPUT_PIN_GPIO->ICR[INPUT_PIN] = GPIO_ICR_ISF(1) | GPIO_ICR_IRQC(3);
+}
 
 void receiveDshotDma()
 {
@@ -28,6 +51,11 @@ void receiveDshotDma()
 	
 	//Disable DMA hardware request
 	modifyReg32(&DMA0->CH[DMA_CH_DshotPWM].CH_CSR, DMA_CH_CSR_ERQ_MASK, 0);
+
+	if (buffersize == CRSF_EDGES) {
+		startCrsfDma();
+		return;
+	}
 
 	//Set PWM/Dshot input pin to timer capture/compare input
 	//Enable input buffer and disable pull-up/down resistor

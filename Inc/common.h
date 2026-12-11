@@ -13,10 +13,26 @@ extern uint32_t eeprom_address;
 extern uint16_t TIMER1_MAX_ARR;
 extern uint16_t dshot_frametime_high;
 extern uint16_t dshot_frametime_low;
-extern uint32_t gcr[37];
 extern uint8_t buffer_padding;
 extern uint16_t adjusted_input;
-extern uint32_t dma_buffer[64];
+#define CRSF_EDGES 256
+// The CRSF ring shares RAM with the three buffers used together by DShot.
+extern union signal_capture_buffer {
+    struct {
+        uint32_t input[64];
+        uint32_t reply[37];
+        int pulses[16];
+    } dshot;
+#ifdef NXP
+    volatile uint32_t crsf[CRSF_EDGES];
+#else
+    volatile uint16_t crsf[CRSF_EDGES];
+#endif
+} signal_capture;
+#define dma_buffer signal_capture.dshot.input
+#define gcr signal_capture.dshot.reply
+extern volatile uint8_t crsf_input_channel;
+extern uint16_t input_dma_config;
 extern uint8_t dshotcommand;
 extern uint16_t armed_count_threshold;
 extern char forward;
@@ -28,7 +44,7 @@ extern volatile uint16_t newinput;
 extern char play_tone_flag;
 extern uint32_t current_GPIO_PIN;
 extern char ic_timer_prescaler;
-extern uint8_t buffersize;
+extern uint16_t buffersize;
 extern char output_timer_prescaler;
 extern volatile uint8_t compute_dshot_flag;
 extern uint16_t battery_voltage;
@@ -94,4 +110,6 @@ enum inputType {
     SERIAL_IN = 3,
     EDTARM_IN = 4,
     DRONECAN_IN = 5,
+    CRSF_CH1_IN = 11,
+    CRSF_CH8_IN = 18,
 };

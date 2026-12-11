@@ -14,7 +14,6 @@
 #include "targets.h"
 
 char ic_timer_prescaler = CPU_FREQUENCY_MHZ / 5 - 2;
-uint32_t dma_buffer[64] = { 0 };
 volatile char out_put = 0;
 uint8_t buffer_padding = 0;
 uint8_t buffer_size = 32;
@@ -43,7 +42,7 @@ void receiveDshotDma()
     TIMER_DMAINTEN(IC_TIMER_REGISTER) |= (uint32_t)TIMER_DMA_CH0D;
     TIMER_CHCTL2(IC_TIMER_REGISTER) |= (uint32_t)TIMER_CCX_ENABLE;
     TIMER_CTL0(IC_TIMER_REGISTER) |= (uint32_t)TIMER_CTL0_CEN;
-    DMA_CHCTL(INPUT_DMA_CHANNEL) = 0x0000098b; // just set the whole reg in one go to enable
+    DMA_CHCTL(INPUT_DMA_CHANNEL) = input_dma_config;
 }
 
 void sendDshotDma()

@@ -94,7 +94,7 @@ void CTIMER0_IRQHandler(void)
 					average_packet_length = 0;
 					average_count = 0;
 					zero_input_count = 0;
-					ic_timer_prescaler = (CPU_FREQUENCY_MHZ / 5);
+					ic_timer_prescaler = (CPU_FREQUENCY_MHZ / 6);
 					dshot_frametime_high = 50000;
 					dshot_frametime_low = 0;
 					newinput = 0;

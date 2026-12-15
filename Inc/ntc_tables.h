@@ -57,7 +57,7 @@ int NTC_table[65] = {            // 1k pullup 10k ntc
   26, 21, 15, 8, -1, -16, -31
 };
 #endif
-#if defined(EPROPELLED_4in1_G431_CAN)
+#if defined(EPROPELLED_6S_4in1_G431_CAN)
 int NTC_table[65] ={
   154,	133,	119,	108,	100,	93,		87,
 	82,		78,		73,		70,		66,		63,		60,		57,		55,

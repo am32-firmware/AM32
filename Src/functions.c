@@ -7,6 +7,9 @@
 
 #include "functions.h"
 #include "targets.h"
+#ifdef MCU_CH32M007
+uint16_t timeMicros16(void); // Mcu/m007/Src/peripherals.c
+#endif
 
 // long map(long x, long in_min, long in_max, long out_min, long out_max)
 //{
@@ -61,6 +64,8 @@ static inline uint16_t get_timer_us16(void) {
 #elif defined(NXP)
     //Return nothing since NXP micro-tick works differently
     return 0;
+#elif defined(MCU_CH32M007)
+    return timeMicros16();
 #elif defined(WCH)
     return UTILITY_TIMER->CNT>>1;
 #else

@@ -72,7 +72,7 @@
 #define CURRENT_OFFSET            1650
 #define MILLIVOLT_PER_AMP         -9      // Really it is 8.8; negative because current polarity is inverted on Single ESC
 #define TARGET_VOLTAGE_DIVIDER    107
-#define USE_LMT87
+#define USE_MCP9700
 #define HAVE_CONVERT_TEMPERATURE
 #endif
 
@@ -89,7 +89,7 @@
 #define CURRENT_OFFSET            1650
 #define MILLIVOLT_PER_AMP         -9      // Really it is 8.8; negative because current polarity is inverted on Single ESC
 #define TARGET_VOLTAGE_DIVIDER    210
-#define USE_LMT87
+#define USE_MCP9700
 #define HAVE_CONVERT_TEMPERATURE
 #endif
 

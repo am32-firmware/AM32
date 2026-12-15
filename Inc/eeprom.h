@@ -58,7 +58,7 @@ typedef union EEprom_u {
             uint8_t current; // 44
         } limits;
         uint8_t sine_mode_power; // 45
-        uint8_t input_type; // 46
+        uint8_t input_type; // 46, 11-18 select CRSF channels 1-8
         uint8_t auto_advance; // 47
         uint8_t tune[128]; // 48-175
         struct {

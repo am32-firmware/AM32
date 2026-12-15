@@ -200,7 +200,7 @@ static const struct parameter {
         { "SINE_MODE_POWER",        T_UINT8, 1, 10,  6, &eepromBuffer.sine_mode_power},
         { "USE_HALL_SENSORS",       T_BOOL,  0, 1,   0, &eepromBuffer.use_hall_sensors},
         { "SERIAL_TELEM_INTERVAL",  T_UINT8, 0, 255, 0, &eepromBuffer.telemetry_on_interval},
-        { "INPUT_SIGNAL_TYPE",      T_UINT8, 0, 5,   5, &eepromBuffer.input_type},
+        { "INPUT_SIGNAL_TYPE",      T_UINT8, 0, CRSF_CH8_IN, 5, &eepromBuffer.input_type},
         { "INPUT_FILTER_HZ",        T_UINT8, 0, 100, 0, &eepromBuffer.can.filter_hz},
 #ifdef CAN_TERM_PIN
         { "CAN_TERM_ENABLE",        T_BOOL,  0, 1,   0, &eepromBuffer.can.term_enable},
@@ -684,6 +684,9 @@ extern void setInput();
  */
 static void set_input(uint16_t input)
 {
+    if (crsf_input_channel) {
+        return;
+    }
     if (!armed && input != 0 && eepromBuffer.can.require_arming &&
         dronecan_armed && !eepromBuffer.can.require_zero_throttle) {
         // allow restart if unexpected ESC reboot in flight
@@ -944,8 +947,9 @@ static void request_DNA()
 */
 static void onTransferReceived(CanardInstance *ins, CanardRxTransfer *transfer)
 {
-    // tell main loop we have had signal so we don't reset
-    signaltimeout = 0;
+    if (!crsf_input_channel) {
+        signaltimeout = 0;
+    }
 
     canstats.on_receive++;
     // switch on data type ID to pass to the right handler function

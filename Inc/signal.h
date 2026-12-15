@@ -26,3 +26,6 @@ extern char dshot;
 extern volatile char servoPwm;
 
 void detectInput();
+void startSignalInput(uint8_t crsf_channel);
+void pollCrsf(void);
+void setInput(void);

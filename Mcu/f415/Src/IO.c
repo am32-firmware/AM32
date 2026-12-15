@@ -14,7 +14,6 @@
 #include "targets.h"
 
 char ic_timer_prescaler = CPU_FREQUENCY_MHZ / 6;
-uint32_t dma_buffer[64] = { 0 };
 volatile char out_put = 0;
 uint8_t buffer_padding = 7;
 
@@ -73,7 +72,7 @@ void receiveDshotDma()
 	INPUT_DMA_CHANNEL->maddr = (uint32_t)&dma_buffer;
     INPUT_DMA_CHANNEL->dtcnt = buffersize;
 	IC_TIMER_REGISTER->ctrl1_bit.tmren = TRUE;
-    INPUT_DMA_CHANNEL->ctrl = 0x0000098b;
+    INPUT_DMA_CHANNEL->ctrl = input_dma_config;
 }
 
 void sendDshotDma()

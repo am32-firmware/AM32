@@ -24,12 +24,149 @@ uint16_t last_high_threshold = 0;
 uint8_t low_calibration_counts = 0;
 uint16_t last_input = 0;
 char output_timer_prescaler;
-uint8_t buffersize = 32;
+union signal_capture_buffer signal_capture;
+uint16_t buffersize = 32;
+volatile uint8_t crsf_input_channel;
+#ifdef WCH
+uint16_t input_dma_config = 0x98f; // also interrupt at half transfer
+#else
+uint16_t input_dma_config = 0x98b; // DShot and PWM, 32-bit destination
+#endif
 uint32_t average_signal_pulse;
 uint8_t average_count;
 uint32_t average_packet_length;
 uint16_t dshot_frametime_high = 50000;
 uint16_t dshot_frametime_low = 0;
+
+void startSignalInput(uint8_t crsf_channel)
+{
+    if (crsf_channel) {
+        ic_timer_prescaler = CPU_FREQUENCY_MHZ / 8 - 1;
+        buffersize = CRSF_EDGES;
+        input_dma_config = 0x5a1; // circular, 16-bit timestamps, no DMA interrupts
+    }
+    receiveDshotDma();
+    // Start polling only after the timer and DMA are ready.
+    crsf_input_channel = crsf_channel;
+}
+
+#ifndef MCU_SITL
+static void decodeCrsfFrame(const uint8_t *frame)
+{
+    // Packed RC channels sent to the flight controller, broadcast, or an ESC.
+    if (frame[2] != 0x16 || frame[1] < 24) {
+        return;
+    }
+    if (frame[0] != 0xc8 && frame[0] != 0 && (frame[0] & 0xf8) != 0x90) {
+        return;
+    }
+    unsigned bit = (crsf_input_channel - 1) * 11;
+    const uint8_t *channel = &frame[3 + bit / 8];
+    unsigned packed = channel[0] | (channel[1] << 8) | (channel[2] << 16);
+    unsigned raw = (packed >> (bit % 8)) & 0x7ff;
+
+    // CRSF 192, 992 and 1792 correspond to 1000, 1500 and 2000 us.
+    if (eepromBuffer.bi_direction) {
+        newinput = map(raw, 192, 1792, 0, 2000);
+    } else {
+        newinput = map(raw, 192, 1792, 0, 2047);
+        if (newinput < 48) {
+            newinput = 0;
+        }
+    }
+    inputSet = 1;
+    signaltimeout = 0;
+    setInput();
+    if (!armed) {
+        if (adjusted_input == 0) {
+            zero_input_count++;
+        } else {
+            zero_input_count = 0;
+        }
+    }
+}
+
+void pollCrsf(void)
+{
+    static uint8_t edge, used, crc, frame[64];
+    static uint16_t last_start;
+    // The 8-bit indices wrap with the 256-entry DMA buffer.
+    uint8_t end = -CRSF_DMA_REMAINING;
+    uint32_t now = CRSF_TIMER_COUNT;
+#ifdef NXP
+    // eDMA has one completion flag. Its free-running 32-bit timer also
+    // tells us when polling stopped long enough to fill half the buffer.
+    static uint32_t last_poll;
+    uint8_t overrun = (now - last_poll) > 2400;
+    last_poll = now;
+#else
+    uint32_t flags = CRSF_DMA_FLAGS & CRSF_DMA_MASK;
+    CRSF_DMA_CLEAR = flags;
+    uint8_t overrun = flags == CRSF_DMA_MASK;
+#endif
+    if (overrun) {
+        edge = end;
+        used = 0;
+        return;
+    }
+    if (end != (uint8_t)-CRSF_DMA_REMAINING) {
+        return;
+    }
+
+    while (edge != end) {
+        uint16_t start = signal_capture.crsf[edge];
+        if ((uint16_t)(now - start) < 182) {
+            return; // wait for the middle of the stop bit
+        }
+        if ((uint16_t)(start - last_start) > 382) {
+            used = 0;
+        }
+        last_start = start;
+
+        // Idle high. Each edge toggles the rest of this 8N1 word.
+        // At 8 MHz, 107/2048 bits per tick covers 416666 and 420000 baud.
+        unsigned word = 0x3ff;
+        while (edge != end) {
+            uint16_t ticks = signal_capture.crsf[edge] - start;
+            unsigned bit = (ticks * 107u + 1024) >> 11;
+            if (bit >= 10) {
+                break;
+            }
+            word ^= 0x3ffu << bit;
+            edge++;
+        }
+        if ((word & 0x201) != 0x200) {
+            used = 0;
+            continue;
+        }
+        frame[used++] = word >> 1;
+        if (used <= 2) {
+            crc = 0;
+            if (used == 2 && (frame[1] < 2 || frame[1] > sizeof(frame) - 2)) {
+                used = 0;
+            }
+            continue;
+        }
+        crc ^= frame[used - 1];
+        for (int i = 0; i < 8; i++) {
+            if (crc & 0x80) {
+                crc = (crc << 1) ^ 0xd5;
+            } else {
+                crc <<= 1;
+            }
+        }
+        if (used == frame[1] + 2) {
+            if (crc == 0) {
+                decodeCrsfFrame(frame);
+            }
+            used = 0;
+        }
+    }
+    if ((uint16_t)(now - last_start) > 382) {
+        used = 0;
+    }
+}
+#endif
 
 void computeMSInput()
 {

@@ -8,7 +8,6 @@
 #include "sitl.h"
 #include "targets.h"
 
-uint32_t dma_buffer[64];
 volatile char out_put;
 char ic_timer_prescaler = CPU_FREQUENCY_MHZ / 6;
 uint8_t buffer_padding;

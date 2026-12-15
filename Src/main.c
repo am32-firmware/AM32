@@ -240,10 +240,6 @@ an settings option)
 #endif
 #endif
 
-#ifdef USE_CRSF_INPUT
-#include "crsf.h"
-#endif
-
 #if DRONECAN_SUPPORT
 #include "DroneCAN/DroneCAN.h"
 #endif
@@ -321,8 +317,6 @@ uint16_t one_khz_loop_counter = 0;
 uint16_t target_e_com_time_high;
 uint16_t target_e_com_time_low;
 volatile uint8_t compute_dshot_flag = 0;
-uint8_t crsf_input_channel = 1;
-uint8_t crsf_output_PWM_channel = 2;
 uint8_t telemetry_interval_ms = 30;
 uint8_t temp_advance;
 uint16_t motor_kv = 2000;
@@ -554,6 +548,7 @@ volatile uint16_t newinput = 0;
 volatile char inputSet = 0;
 char dshot = 0;
 volatile char servoPwm = 0;
+static uint8_t configured_crsf_channel;
 volatile uint32_t zero_crosses;
 
 volatile uint8_t zcfound = 0;
@@ -614,6 +609,10 @@ int32_t doPidCalculations(struct fastPID* pidnow, int actual, int target)
 void loadEEpromSettings()
 {
     read_flash_bin(eepromBuffer.buffer, eeprom_address, sizeof(eepromBuffer.buffer));
+    configured_crsf_channel = 0;
+    if (eepromBuffer.eeprom_version == 0) {
+        eepromBuffer.input_type = AUTO_IN;
+    }
     if(eepromBuffer.eeprom_version < 3){ // eeprom versions less than 3 had a firmware name string in these bytes 
       eepromBuffer.max_ramp = 160;    // 0.1% per ms to 25% per ms 
       eepromBuffer.minimum_duty_cycle = 1; // 0.2% to 51 percent
@@ -625,7 +624,7 @@ void loadEEpromSettings()
       eepromBuffer.active_brake_power = 0; // 1-5 percent duty cycle
       eepromBuffer.brake_on_zero_throttle = 0;
       eepromBuffer.demag_comp = 0; // 14
-      eepromBuffer.reserved_eeprom_3[0] = 0; //15-16  for crsf input
+      eepromBuffer.reserved_eeprom_3[0] = 0; //15-16
       eepromBuffer.reserved_eeprom_3[1] = 0;
     }
     if (eepromBuffer.demag_comp > 4) { // blank or out of range, demag protection off
@@ -756,7 +755,6 @@ void loadEEpromSettings()
             eepromBuffer.sine_mode_power = 5;
         }
 
-        // unsinged int cant be less than 0
         if (eepromBuffer.input_type < 10) {
             switch (eepromBuffer.input_type) {
             case AUTO_IN:
@@ -783,6 +781,11 @@ void loadEEpromSettings()
             dshot = 0;
             servoPwm = 0;
             EDT_ARMED = 1;
+#ifndef MCU_SITL
+            if (eepromBuffer.input_type >= CRSF_CH1_IN && eepromBuffer.input_type <= CRSF_CH8_IN) {
+                configured_crsf_channel = eepromBuffer.input_type - CRSF_CH1_IN + 1;
+            }
+#endif
         }
         
         if(eepromBuffer.max_ramp < 10){
@@ -1525,6 +1528,11 @@ if (!stepper_sine && armed) {
 
 void tenKhzRoutine()
 { // 20khz as of 2.00 to be renamed
+#if !defined(MCU_SITL) && LOOP_FREQUENCY_HZ >= 4000
+    if (crsf_input_channel) {
+        pollCrsf();
+    }
+#endif
     duty_cycle = duty_cycle_setpoint;
     tenkhzcounter++;
     ledcounter++;
@@ -1560,7 +1568,7 @@ void tenKhzRoutine()
 															playInputTune();
 #endif
                             }
-                            if (!servoPwm && !dshot) {
+                            if (!servoPwm && !dshot && !crsf_input_channel) {
                                 eepromBuffer.rc_car_reverse = 0;
                             }
                         } else {
@@ -2010,12 +2018,6 @@ int main(void)
      setIndividualRGBLed(1,0,0);
 #endif
 
-#ifdef USE_CRSF_INPUT
-    inputSet = 1;
-    playStartupTune();
-    MX_IWDG_Init();
-    LL_IWDG_ReloadCounter(IWDG);
-#else
 #if defined(FIXED_DUTY_MODE) || defined(FIXED_SPEED_MODE)
     MX_IWDG_Init();
     RELOAD_WATCHDOG_COUNTER();
@@ -2059,14 +2061,13 @@ int main(void)
 
 #else
     // checkForHighSignal();     // will reboot if signal line is high for 10ms
-    receiveDshotDma();
+    startSignalInput(configured_crsf_channel);
     if (drive_by_rpm) {
         use_speed_control_loop = 1;
     }
 #endif
 
 #endif // end fixed duty mode ifdef
-#endif // end crsf input
 
 #ifdef MCU_F051
     MCU_Id = DBGMCU->IDCODE &= 0xFFF;
@@ -2092,6 +2093,12 @@ int main(void)
 #endif
 
     while (1) {
+#if !defined(MCU_SITL) && LOOP_FREQUENCY_HZ < 4000
+        // Slow control loops can fill the capture ring between timer interrupts.
+        if (crsf_input_channel) {
+            pollCrsf();
+        }
+#endif
 e_com_time = ((commutation_intervals[0] + commutation_intervals[1] + commutation_intervals[2] + commutation_intervals[3] + commutation_intervals[4] + commutation_intervals[5]) + 4) >> 1; // COMMUTATION INTERVAL IS 0.5US INCREMENTS 
 
 #if defined(FIXED_DUTY_MODE) || defined(FIXED_SPEED_MODE)

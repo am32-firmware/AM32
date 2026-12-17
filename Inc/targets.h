@@ -3697,6 +3697,18 @@
 #define HARDWARE_GROUP_CH_A
 #endif
 
+/*****************************************************CH32M007 targets
+ * ************************************************/
+#ifdef COGLESS_M007 // https://github.com/rmingon/Cogless
+#define FIRMWARE_NAME "COGLESS_M007"
+#define FILE_NAME "COGLESS_M007"
+#define DEAD_TIME 30
+#define HARDWARE_GROUP_M007_A
+#define TARGET_VOLTAGE_DIVIDER 50
+#define MILLIVOLT_PER_AMP 31
+#define CURRENT_OFFSET 0
+#endif
+
 #ifndef FIRMWARE_NAME
 /* if you get this then you have forgotten to add the section for your target above */
 #error "Missing defines for target"
@@ -5905,6 +5917,15 @@
 
 #endif
 
+#ifdef HARDWARE_GROUP_M007_A // phase and analog pins are in Mcu/m007/Inc/board.h
+
+#define MCU_CH32M007
+#define INPUT_PIN GPIO_Pin_1
+#define INPUT_PIN_PORT GPIOA
+#define IC_TIMER_REGISTER TIM2
+
+#endif
+
 /************************************ MCU COMMON PERIPHERALS
  * **********************************************/
 
@@ -6247,6 +6268,25 @@
   #define COMPARATOR_IRQ   EXTI2_IRQn
 #endif
 
+#endif
+
+#ifdef MCU_CH32M007
+#define WCH
+#define NEED_INPUT_READY
+#define CPU_FREQUENCY_MHZ    48
+#define EEPROM_START_ADD     (uint32_t)0x0800f700
+#define INTERVAL_TIMER       TIM2
+#define UTILITY_TIMER        TIM2
+#define COM_TIMER            TIM2
+#define TEN_KHZ_TIMER        SysTick
+#define TIM1_AUTORELOAD      1999
+#define APPLICATION_ADDRESS  0x08000000
+
+#define TARGET_MIN_BEMF_COUNTS  3
+#define USE_ADC
+#define DSHOT_PRIORITY_THRESHOLD 50
+#define COM_TIMER_IRQ      TIM2_IRQn
+#define COMPARATOR_IRQ     TIM1_CC_IRQn
 #endif
 
 #ifdef MCU_SITL

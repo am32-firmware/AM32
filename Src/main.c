@@ -855,6 +855,12 @@ uint16_t getSmoothedCurrent()
 
 void getBemfState()
 {
+#ifdef POLLING_BLANKING
+    // same blanking as in interrupt mode, the freewheeling current of the phase just switched off reads as a zero cross
+    if (zero_crosses >= POLLING_STEADY_ZERO_CROSSES && INTERVAL_TIMER_COUNT <= (commutation_interval >> 1)) {
+        return;
+    }
+#endif
     uint32_t current_state = 0;
 #if defined(MCU_F031) || defined(MCU_G031)
     if (step == 1 || step == 4) {

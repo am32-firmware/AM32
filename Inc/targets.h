@@ -6316,3 +6316,10 @@
 #ifndef POLLING_MODE_THRESHOLD
 #define POLLING_MODE_THRESHOLD 2000
 #endif
+
+// POLLING_BLANKING: in polling mode, ignore the comparator until half a commutation interval after the last zero
+// cross, the same window interrupt mode uses.
+// Not used until the motor turns steadily, the interval is not reliable during startup.
+#ifndef POLLING_STEADY_ZERO_CROSSES
+#define POLLING_STEADY_ZERO_CROSSES 100
+#endif

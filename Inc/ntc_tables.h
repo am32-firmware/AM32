@@ -24,7 +24,7 @@ int NTC_table[65] = {
 };
 #endif
 
-#if defined(ZTW_A_F421) || defined(ZTW_A_HV_F421)
+#if defined(ZTW_A_F421) || defined(ZTW_A_HV_F421) || defined(MAXKGO_RC_F421)
 int NTC_table[65] = {
   400, 332, 264, 230, 208, 192, 180, 170, 161, 
   154, 147, 141, 136, 131, 127, 122, 119, 115, 

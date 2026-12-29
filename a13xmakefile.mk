@@ -9,15 +9,21 @@ NO_OPENOCD_$(MCU) := 1
 
 TARGETS_$(MCU) := $(call get_targets,$(MCU))
 
-# A parallel family build must have one writer for the shared VS Code files.
-# Prefer an explicit target, otherwise use the original MCXA133 build.
-DEBUG_TARGET_$(MCU) := $(firstword $(filter $(TARGETS_$(MCU)),$(MAKECMDGOALS)) MR_ESC_SINGLE_A13X)
-
 HAL_FOLDER_$(MCU) := $(HAL_FOLDER)/$(MCU_LC)
 
 MCU_$(MCU) := -mcpu=cortex-m33+nodsp -mthumb
-LDSCRIPT_$(MCU) := $(HAL_FOLDER_$(MCU))/MCXA13X_FLASH.ld
-PREPROCESS_LDSCRIPT_$(MCU) := 1
+LDSCRIPT_$(MCU) := $(wildcard $(HAL_FOLDER_$(MCU))/*.ld)
+
+# The common a13x rule already builds the MCXA133 board targets.
+# Add the 16 KiB layout only to the family build, leaving the default build alone.
+.PHONY: a132 a133
+a13x: a132
+a133: $(TARGETS_$(MCU))
+
+# Isolate the two layouts, including dependency files and the debugger ELF.
+a132:
+	$(QUIET)$(MAKE) $(TARGETS_A13X) MCU_TYPES=A13X OBJ=$(OBJ)/a132 \
+		IDENTIFIER=$(IDENTIFIER)_MCXA132 LDFLAGS_A13X="$(LDFLAGS_A13X) -Wl,--defsym=MCXA132=1"
 
 SRC_BASE_DIR_$(MCU) := \
 	$(HAL_FOLDER_$(MCU))/Startup \
@@ -31,7 +37,6 @@ CFLAGS_$(MCU) := \
 	-I$(HAL_FOLDER_$(MCU))/Drivers/inc \
 	-I$(HAL_FOLDER_$(MCU))/CMSIS
 
-# Both variants use the shared A13X peripheral definitions from the A133 SDK.
 CFLAGS_$(MCU) += \
 	 -D$(PART) \
 	 -DCPU_MCXA133VFM

@@ -3627,19 +3627,10 @@
 #define VOLTAGE_ADC_CHANNEL LL_ADC_CHANNEL_7
 #endif
 
-// MR ESC Single, MCXA133 and MCXA132
+//MR_ESC_SINGLE_A13X
 #ifdef MR_ESC_SINGLE_A13X
-#define FILE_NAME               "MR_ESC_SINGLE_A13X"
+#define FILE_NAME				        "MR_ESC_SINGLE_A13X"
 #define FIRMWARE_NAME           "MR A13X"
-#endif
-
-#ifdef MR_ESC_SINGLE_64K_A13X
-#define FILE_NAME               "MR_ESC_SINGLE_64K_A13X"
-#define FIRMWARE_NAME           "MR A132"
-#define MCXA132
-#endif
-
-#if defined(MR_ESC_SINGLE_A13X) || defined(MR_ESC_SINGLE_64K_A13X)
 #define NEED_INPUT_READY
 #define DEAD_TIME               70
 #define HARDWARE_GROUP_NXP_MCXA13X
@@ -6216,7 +6207,7 @@
 #define NXP
 #define CPU_FREQUENCY_MHZ   96		//Is the CPU/System clock, main_clk is 192MHz
 #ifndef EEPROM_START_ADD
-#define EEPROM_START_ADD  (uint32_t)0xE000		// Last 8 KiB sector of the shared 64 KiB layout
+#define EEPROM_START_ADD  (uint32_t)0xE000		//Flash is 128kB, sector is 8kB, we use 64kB flash
 #endif
 
 //Assign correct timer functions to timers

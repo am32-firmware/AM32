@@ -22,6 +22,9 @@ ROOT := $(patsubst %/,%,$(dir $(lastword $(MAKEFILE_LIST))))
 # include the rules for OS independence
 include $(ROOT)/make/tools.mk
 
+# MCU makefiles may define optional build targets before the all rule.
+.DEFAULT_GOAL := all
+
 # supported MCU types
 
 MCU_TYPES := E230 F031 F051 F415 F421 G051 G071 L431 G431 V203 G031 A13X SITL
@@ -94,8 +97,6 @@ $(2) : $$($(2)_BASENAME).$(if $(NATIVE_$(1)),elf,bin)
 $(eval xCC := $(if $($(MCU)_CC), $($(MCU)_CC), $(CC)))
 $(eval xOBJCOPY := $(if $($(MCU)_OBJCOPY), $($(MCU)_OBJCOPY), $(OBJCOPY)))
 
-$(eval xSKIP_DEBUG := $(filter-out $(2),$(DEBUG_TARGET_$(1))))
-
 # Generate bin and hex files from elf
 $$($(2)_BASENAME).bin: $$($(2)_BASENAME).elf
 	echo building BIN $$@
@@ -103,13 +104,13 @@ $$($(2)_BASENAME).bin: $$($(2)_BASENAME).elf
 	$(QUIET)$(xOBJCOPY) -O binary $$(<) $$@
 	$(QUIET)python3 Src/DroneCAN/set_app_signature.py $$@ $$(<)
 	$(QUIET)$(xOBJCOPY) $$(<) -O ihex $$(@:.bin=.hex)
-	$(if $(xSKIP_DEBUG),,$(QUIET)$(CP) -f $$(<) $(OBJ)$(DSEP)debug.elf > $(NUL))
+	$(QUIET)$(CP) -f $$(<) $(OBJ)$(DSEP)debug.elf > $(NUL)
 
 # check for CAN support
 $(eval xLDSCRIPT_TEMPLATE := $$(if $$(call has_can_suffix,$$(2)),$(LDSCRIPT_CAN_$(1)),$(LDSCRIPT_$(1))))
 $(eval xLDSCRIPT := $(if $(PREPROCESS_LDSCRIPT_$(1)),$(BIN_DIR)/$(2).ld,$(xLDSCRIPT_TEMPLATE)))
 
-# Linker preprocessing uses the same board selection as the C compilation.
+# G0 linker preprocessing uses the same board selection as the C compilation.
 # Per-target outputs prevent one board's layout leaking into another build.
 $(if $(PREPROCESS_LDSCRIPT_$(1)),$(xLDSCRIPT): $(xLDSCRIPT_TEMPLATE) Inc/targets.h
 	$$(QUIET)$$(MKDIR) -p $(OBJ)
@@ -133,10 +134,10 @@ $$($(2)_BASENAME).elf: $(SRC_COMMON) $$(SRC_$(1)) $(xSRC) $(xLDSCRIPT)
 	$(QUIET)$(xCC) $$(CFLAGS_$(2)) $$(LDFLAGS_$(2)) -MMD -MP -MF $$(@:.elf=.d) -o $$(@) $(SRC_COMMON) $$(SRC_$(1)) $(xSRC) $(LDLIBS_$(1))
 # we copy debug.elf to give us a constant debug target for vscode
 # this means the debug button will always debug the last target built
-	$(if $(xSKIP_DEBUG),,$(if $(SVD_$(1)),$(QUIET)$(CP) -f $$(SVD_$(1)) $(OBJ)/debug.svd))
+	$(if $(SVD_$(1)),$(QUIET)$(CP) -f $$(SVD_$(1)) $(OBJ)/debug.svd)
 # also copy the openocd.cfg from the MCU directory to obj/openocd.cfg for auto config of Cortex-Debug
 # in vscode
-	$(if $(or $(NATIVE_$(1)),$(NO_OPENOCD_$(1)),$(xSKIP_DEBUG)),,$(QUIET)$(CP) -f $(HAL_FOLDER_$(1))/openocd.cfg $(OBJ)$(DSEP)openocd.cfg > $(NUL))
+	$(if $(or $(NATIVE_$(1)),$(NO_OPENOCD_$(1))),,$(QUIET)$(CP) -f $(HAL_FOLDER_$(1))/openocd.cfg $(OBJ)$(DSEP)openocd.cfg > $(NUL))
 endef
 
 # The Windows board workflow uses native Make and the ARM SDK. Keep SITL

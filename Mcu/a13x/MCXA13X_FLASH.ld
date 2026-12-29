@@ -1,5 +1,5 @@
 /*
- * AM32 linker template based on the generated MCUXpresso script
+ * AM32 linker script based on the generated MCUXpresso memory map
  * Copyright 2008-2013 Code Red Technologies Ltd,
  * Copyright 2013-2024 NXP
  * Generated linker script file for MCXA13X
@@ -8,23 +8,6 @@
  * MCUXpresso IDE v11.10.0 [Build 3148] [2024-07-03] on Nov 8, 2024, 2:13:22 PM
  */
  
-#include "../../Inc/targets.h"
-#ifndef MCU_A13X
-#error "Select an A13X board before preprocessing the linker script"
-#endif
-
-#ifdef MCXA132
-#define A13X_FLASH_SIZE  0x10000
-#define A13X_SRAM_SIZE   0x4000
-#define A13X_SRAMX0_SIZE 0
-#define A13X_SRAMX1_SIZE 0
-#else
-#define A13X_FLASH_SIZE  0x20000
-#define A13X_SRAM_SIZE   0x6000
-#define A13X_SRAMX0_SIZE 0x2000
-#define A13X_SRAMX1_SIZE 0x1000
-#endif
-
 ENTRY(ResetISR)
 
 MEMORY
@@ -33,19 +16,20 @@ MEMORY
   BOOT_PROGRAM 	(rx)  : ORIGIN = 0x0, LENGTH = 0x4000
   FLASH_VECTAB  (rx)  : ORIGIN = ORIGIN(BOOT_PROGRAM) + LENGTH(BOOT_PROGRAM), LENGTH = 512
   FLASH_VERSION (rx)  : ORIGIN = ORIGIN(FLASH_VECTAB) + LENGTH(FLASH_VECTAB), LENGTH = 16
-  PROGRAM_FLASH (rx)  : ORIGIN = ORIGIN(FLASH_VERSION) + LENGTH(FLASH_VERSION), LENGTH = 0x10000 - LENGTH(BOOT_PROGRAM) - LENGTH(FLASH_VECTAB) - LENGTH(FLASH_VERSION) - 32 - 0x2000 /* Shared 64 KiB flash layout */
-  FLASH_NAME    (rx)  : ORIGIN = ORIGIN(PROGRAM_FLASH) + LENGTH(PROGRAM_FLASH), LENGTH = 32
-  EEPROM        (rx)  : ORIGIN = ORIGIN(FLASH_NAME) + LENGTH(FLASH_NAME), LENGTH = 0x2000  /*0xe000 - 0x10000*/
-  SRAM          (rwx) : ORIGIN = 0x20000000, LENGTH = A13X_SRAM_SIZE
-  SRAMX0        (rwx) : ORIGIN = 0x04000000, LENGTH = A13X_SRAMX0_SIZE
-  SRAMX1        (rwx) : ORIGIN = 0x04002000, LENGTH = A13X_SRAMX1_SIZE
+  PROGRAM_FLASH (rx)  : ORIGIN = ORIGIN(FLASH_VERSION) + LENGTH(FLASH_VERSION), LENGTH = 0x10000 - LENGTH(BOOT_PROGRAM) - LENGTH(FLASH_VECTAB) - LENGTH(FLASH_VERSION) - 32 - 0x2000 /* 64K bytes (alias Flash) */
+  FILE_NAME     (rx)  : ORIGIN = ORIGIN(PROGRAM_FLASH) + LENGTH(PROGRAM_FLASH), LENGTH = 32
+  EEPROM        (rx)  : ORIGIN = ORIGIN(FILE_NAME) + LENGTH(FILE_NAME), LENGTH = 0x2000  /*0xe000 - 0x10000*/
+  /* MCXA132 has 16 KiB of SRAM and no SRAMX. Preserve the MCXA133 default. */
+  SRAM          (rwx) : ORIGIN = 0x20000000, LENGTH = DEFINED(MCXA132) ? 0x4000 : 0x6000
+  SRAMX0        (rwx) : ORIGIN = 0x04000000, LENGTH = DEFINED(MCXA132) ? 0 : 0x2000
+  SRAMX1        (rwx) : ORIGIN = 0x04002000, LENGTH = DEFINED(MCXA132) ? 0 : 0x1000
 }
 
   /* Define a symbol for the top of each memory region */
   /* Used for reference */
   __base_PROGRAM_FLASH = 0x0  ; /* PROGRAM_FLASH */  
   __base_Flash = 0x0 ; /* Flash */  
-  __top_PROGRAM_FLASH = __base_PROGRAM_FLASH + A13X_FLASH_SIZE;
+  __top_PROGRAM_FLASH = __base_PROGRAM_FLASH + (DEFINED(MCXA132) ? 0x10000 : 0x20000);
   __top_Flash = __top_PROGRAM_FLASH;
   __base_SRAM = 0x20000000  ; /* SRAM */  
   __base_RAM = 0x20000000 ; /* RAM */  
@@ -136,7 +120,7 @@ SECTIONS
         . = ALIGN(4);
 		KEEP (*(.file_name))
 	    . = ALIGN(4);
-	} >FLASH_NAME
+	} >FILE_NAME
         
     /* DATA section for SRAMX0 */
 

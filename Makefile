@@ -22,9 +22,6 @@ ROOT := $(patsubst %/,%,$(dir $(lastword $(MAKEFILE_LIST))))
 # include the rules for OS independence
 include $(ROOT)/make/tools.mk
 
-# MCU makefiles may define optional build targets before the all rule.
-.DEFAULT_GOAL := all
-
 # supported MCU types
 
 MCU_TYPES := E230 F031 F051 F415 F421 G051 G071 L431 G431 V203 G031 A13X SITL

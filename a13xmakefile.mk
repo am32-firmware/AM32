@@ -14,14 +14,11 @@ HAL_FOLDER_$(MCU) := $(HAL_FOLDER)/$(MCU_LC)
 MCU_$(MCU) := -mcpu=cortex-m33+nodsp -mthumb
 LDSCRIPT_$(MCU) := $(wildcard $(HAL_FOLDER_$(MCU))/*.ld)
 
-# The standard board targets build the A133. Include the A132 in both groups.
-.PHONY: a132 a133
-all a13x: a132
-a133: $(TARGETS_$(MCU))
-
-# Share the release directory, but keep debug.elf and debug.svd separate.
+# The common a13x rule builds the A133 boards. Add the 64K variants here
+# and keep their debugger files separate from the shared release directory.
 ifneq ($(strip $(TARGETS_A13X)),)
-a132:
+all: a13x
+a13x:
 	$(QUIET)$(MAKE) $(TARGETS_A13X) MCU_TYPES=A13X OBJ=$(OBJ)/a132 BIN_DIR=$(BIN_DIR) \
 		$(foreach board,$(TARGETS_A13X),$(board)_FILE_NAME=$(board:_A13X=_64K_A13X)) \
 		LDFLAGS_A13X="$(LDFLAGS_A13X) -Wl,--defsym=MCXA132=1"

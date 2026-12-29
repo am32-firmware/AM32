@@ -14,16 +14,18 @@ HAL_FOLDER_$(MCU) := $(HAL_FOLDER)/$(MCU_LC)
 MCU_$(MCU) := -mcpu=cortex-m33+nodsp -mthumb
 LDSCRIPT_$(MCU) := $(wildcard $(HAL_FOLDER_$(MCU))/*.ld)
 
-# The common a13x rule already builds the MCXA133 board targets.
-# Add the 16 KiB layout only to the family build, leaving the default build alone.
+# The standard board targets build the A133. Include the A132 in both groups.
 .PHONY: a132 a133
-a13x: a132
+all a13x: a132
 a133: $(TARGETS_$(MCU))
 
-# Isolate the two layouts, including dependency files and the debugger ELF.
+# Share the release directory, but keep debug.elf and debug.svd separate.
+ifneq ($(strip $(TARGETS_A13X)),)
 a132:
-	$(QUIET)$(MAKE) $(TARGETS_A13X) MCU_TYPES=A13X OBJ=$(OBJ)/a132 \
-		IDENTIFIER=$(IDENTIFIER)_MCXA132 LDFLAGS_A13X="$(LDFLAGS_A13X) -Wl,--defsym=MCXA132=1"
+	$(QUIET)$(MAKE) $(TARGETS_A13X) MCU_TYPES=A13X OBJ=$(OBJ)/a132 BIN_DIR=$(BIN_DIR) \
+		$(foreach board,$(TARGETS_A13X),$(board)_FILE_NAME=$(board:_A13X=_64K_A13X)) \
+		LDFLAGS_A13X="$(LDFLAGS_A13X) -Wl,--defsym=MCXA132=1"
+endif
 
 SRC_BASE_DIR_$(MCU) := \
 	$(HAL_FOLDER_$(MCU))/Startup \

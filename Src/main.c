@@ -347,7 +347,12 @@ uint16_t low_cell_volt_cutoff = 330; // 3.3volts per cell
 
 //=========================== END EEPROM Defaults ===========================
 
-const char filename[30] AM32_FLASH_SECTION(".file_name") = FILE_NAME;
+// The Configurator uses this name to select the matching release HEX.
+#ifndef AM32_FILE_NAME
+#define AM32_FILE_NAME FILE_NAME
+#endif
+const char filename[30] AM32_FLASH_SECTION(".file_name") = AM32_FILE_NAME;
+_Static_assert(sizeof(AM32_FILE_NAME) <= sizeof(filename), "File name too long");
 _Static_assert(sizeof(FIRMWARE_NAME) <=13,"Firmware name too long");   // max 12 character firmware name plus NULL 
 
 // move these to targets folder or peripherals for each mcu

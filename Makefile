@@ -88,7 +88,9 @@ clean :
 #####################
 # main firmware build
 define CREATE_BUILD_TARGET
-$(2)_BASENAME = $(BIN_DIR)/$(IDENTIFIER)_$(2)_$(FIRMWARE_VERSION)
+# A layout variant can override the release name while keeping the board define.
+$(eval xFileName := $($(2)_FILE_NAME))
+$(2)_BASENAME = $(BIN_DIR)/$(IDENTIFIER)_$(or $(xFileName),$(2))_$(FIRMWARE_VERSION)
 
 # native (SITL) targets build to an executable elf, no bin/hex conversion
 $(2) : $$($(2)_BASENAME).$(if $(NATIVE_$(1)),elf,bin)
@@ -124,6 +126,7 @@ $(eval xCFLAGS_COMMON := $(if $(CFLAGS_COMMON_$(1)),$(CFLAGS_COMMON_$(1)),$(CFLA
 $(eval xLDFLAGS_COMMON := $(if $(LDFLAGS_COMMON_$(1)),$(LDFLAGS_COMMON_$(1)),$(LDFLAGS_COMMON)))
 
 CFLAGS_$(2) = -DAM32_MCU=\"$(MCU)\" $(MCU_$(1)) -D$(2) $(CFLAGS_$(1)) $(xCFLAGS_COMMON) $(xCFLAGS)
+$(if $(xFileName),CFLAGS_$(2) += -DAM32_FILE_NAME=\"$(xFileName)\")
 LDFLAGS_$(2) = $(xLDFLAGS_COMMON) $(LDFLAGS_$(1)) $(if $(xLDSCRIPT),-T$(xLDSCRIPT))
 
 -include $$($(2)_BASENAME).d

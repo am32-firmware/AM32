@@ -21,6 +21,19 @@ AM32 has the following features:
 Download and install Keil community edition. Open the Keil project for the mcu you want in the "Keil projects" folder. Install any mcu packs if prompted. 
 Select the build target from the drop down box and build project 
 
+### MR ESC Single (MCXA13x)
+
+Build the application with GNU Make and pair it with the matching PB2 bootloader from the AM32-bootloader repository.
+
+| MCU | Application | Bootloader | Initial stack pointer |
+| --- | --- | --- | --- |
+| MCXA133 | `make MR_ESC_SINGLE_A13X` | `AM32_A13X_BOOTLOADER_PB2` | `0x20006000` |
+| MCXA132 | `make MR_ESC_SINGLE_64K_A13X` | `AM32_A13X_BOOTLOADER_PB2_64K` | `0x20004000` |
+
+Both builds use the same board pinout, application start (`0x4000`) and EEPROM offset (`0xE000`).
+The `64K` tag identifies the MCXA132 with 64 KiB flash and 16 KiB SRAM.
+Keep the bootloader and application paired because the stack limits differ at handoff.
+
 ## Firmware Release & Configuration Tool
 
 The latest release of the firmware can be found [here](https://am32.ca/downloads).

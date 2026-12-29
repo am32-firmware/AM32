@@ -1,5 +1,5 @@
 /*
- * GENERATED FILE - DO NOT EDIT
+ * AM32 linker template based on the generated MCUXpresso script
  * Copyright 2008-2013 Code Red Technologies Ltd,
  * Copyright 2013-2024 NXP
  * Generated linker script file for MCXA13X
@@ -8,6 +8,23 @@
  * MCUXpresso IDE v11.10.0 [Build 3148] [2024-07-03] on Nov 8, 2024, 2:13:22 PM
  */
  
+#include "../../Inc/targets.h"
+#ifndef MCU_A13X
+#error "Select an A13X board before preprocessing the linker script"
+#endif
+
+#ifdef MCXA132
+#define A13X_FLASH_SIZE  0x10000
+#define A13X_SRAM_SIZE   0x4000
+#define A13X_SRAMX0_SIZE 0
+#define A13X_SRAMX1_SIZE 0
+#else
+#define A13X_FLASH_SIZE  0x20000
+#define A13X_SRAM_SIZE   0x6000
+#define A13X_SRAMX0_SIZE 0x2000
+#define A13X_SRAMX1_SIZE 0x1000
+#endif
+
 ENTRY(ResetISR)
 
 MEMORY
@@ -16,32 +33,32 @@ MEMORY
   BOOT_PROGRAM 	(rx)  : ORIGIN = 0x0, LENGTH = 0x4000
   FLASH_VECTAB  (rx)  : ORIGIN = ORIGIN(BOOT_PROGRAM) + LENGTH(BOOT_PROGRAM), LENGTH = 512
   FLASH_VERSION (rx)  : ORIGIN = ORIGIN(FLASH_VECTAB) + LENGTH(FLASH_VECTAB), LENGTH = 16
-  PROGRAM_FLASH (rx)  : ORIGIN = ORIGIN(FLASH_VERSION) + LENGTH(FLASH_VERSION), LENGTH = 0x10000 - LENGTH(BOOT_PROGRAM) - LENGTH(FLASH_VECTAB) - LENGTH(FLASH_VERSION) - 32 - 0x2000 /* 64K bytes (alias Flash) */
-  FILE_NAME     (rx)  : ORIGIN = ORIGIN(PROGRAM_FLASH) + LENGTH(PROGRAM_FLASH), LENGTH = 32
-  EEPROM        (rx)  : ORIGIN = ORIGIN(FILE_NAME) + LENGTH(FILE_NAME), LENGTH = 0x2000  /*0xe000 - 0x10000*/
-  SRAM 			(rwx) : ORIGIN = 0x20000000, LENGTH = 0x6000 /* 24K bytes (alias RAM) */  
-  SRAMX0 		(rwx) : ORIGIN = 0x4000000, LENGTH = 0x2000 /* 8K bytes (alias RAM2) */  
-  SRAMX1 		(rwx) : ORIGIN = 0x4002000, LENGTH = 0x1000 /* 4K bytes (alias RAM3) */  
+  PROGRAM_FLASH (rx)  : ORIGIN = ORIGIN(FLASH_VERSION) + LENGTH(FLASH_VERSION), LENGTH = 0x10000 - LENGTH(BOOT_PROGRAM) - LENGTH(FLASH_VECTAB) - LENGTH(FLASH_VERSION) - 32 - 0x2000 /* Shared 64 KiB flash layout */
+  FLASH_NAME    (rx)  : ORIGIN = ORIGIN(PROGRAM_FLASH) + LENGTH(PROGRAM_FLASH), LENGTH = 32
+  EEPROM        (rx)  : ORIGIN = ORIGIN(FLASH_NAME) + LENGTH(FLASH_NAME), LENGTH = 0x2000  /*0xe000 - 0x10000*/
+  SRAM          (rwx) : ORIGIN = 0x20000000, LENGTH = A13X_SRAM_SIZE
+  SRAMX0        (rwx) : ORIGIN = 0x04000000, LENGTH = A13X_SRAMX0_SIZE
+  SRAMX1        (rwx) : ORIGIN = 0x04002000, LENGTH = A13X_SRAMX1_SIZE
 }
 
   /* Define a symbol for the top of each memory region */
   /* Used for reference */
   __base_PROGRAM_FLASH = 0x0  ; /* PROGRAM_FLASH */  
   __base_Flash = 0x0 ; /* Flash */  
-  __top_PROGRAM_FLASH = 0x0 + 0x20000 ; /* 128K bytes */  
-  __top_Flash = 0x0 + 0x20000 ; /* 128K bytes */  
+  __top_PROGRAM_FLASH = __base_PROGRAM_FLASH + A13X_FLASH_SIZE;
+  __top_Flash = __top_PROGRAM_FLASH;
   __base_SRAM = 0x20000000  ; /* SRAM */  
   __base_RAM = 0x20000000 ; /* RAM */  
-  __top_SRAM = 0x20000000 + 0x6000 ; /* 24K bytes */  
-  __top_RAM = 0x20000000 + 0x6000 ; /* 24K bytes */  
+  __top_SRAM = ORIGIN(SRAM) + LENGTH(SRAM);
+  __top_RAM = __top_SRAM;
   __base_SRAMX0 = 0x4000000  ; /* SRAMX0 */  
   __base_RAM2 = 0x4000000 ; /* RAM2 */  
-  __top_SRAMX0 = 0x4000000 + 0x2000 ; /* 8K bytes */  
-  __top_RAM2 = 0x4000000 + 0x2000 ; /* 8K bytes */  
+  __top_SRAMX0 = ORIGIN(SRAMX0) + LENGTH(SRAMX0);
+  __top_RAM2 = __top_SRAMX0;
   __base_SRAMX1 = 0x4002000  ; /* SRAMX1 */  
   __base_RAM3 = 0x4002000 ; /* RAM3 */  
-  __top_SRAMX1 = 0x4002000 + 0x1000 ; /* 4K bytes */  
-  __top_RAM3 = 0x4002000 + 0x1000 ; /* 4K bytes */  
+  __top_SRAMX1 = ORIGIN(SRAMX1) + LENGTH(SRAMX1);
+  __top_RAM3 = __top_SRAMX1;
 
 SECTIONS
 {
@@ -119,7 +136,7 @@ SECTIONS
         . = ALIGN(4);
 		KEEP (*(.file_name))
 	    . = ALIGN(4);
-	} >FILE_NAME
+	} >FLASH_NAME
         
     /* DATA section for SRAMX0 */
 

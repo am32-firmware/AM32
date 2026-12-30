@@ -96,6 +96,9 @@ void sitl_watchdog_reload(void);
 void sitl_watchdog_enable(void);
 
 // timers (see sitl_timers.c)
+// STM32-compatible mask for the emulated BDTR dead-time field (bits 7:0).
+#define TIM_BDTR_DTG_Msk (0xFFUL)
+
 enum sitl_tim_idx {
     SITL_TIM1_IDX = 0, // PWM timer, 160MHz, ARR/CCR preloaded
     SITL_TIM2_IDX, // INTERVAL_TIMER, 2MHz, 32 bit

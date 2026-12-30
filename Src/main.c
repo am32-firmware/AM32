@@ -722,7 +722,7 @@ void loadEEpromSettings()
         throttle_max_at_low_rpm = throttle_max_at_low_rpm + dead_time_override;
         startup_max_duty_cycle = startup_max_duty_cycle + dead_time_override;
 #ifdef STMICRO
-        TIM1->BDTR |= dead_time_override;
+        TIM1->BDTR = (TIM1->BDTR & ~TIM_BDTR_DTG_Msk) | (dead_time_override & TIM_BDTR_DTG_Msk);
 #endif
 #ifdef ARTERY
         TMR1->brk |= dead_time_override;

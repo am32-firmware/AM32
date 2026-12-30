@@ -14,6 +14,16 @@ HAL_FOLDER_$(MCU) := $(HAL_FOLDER)/$(MCU_LC)
 MCU_$(MCU) := -mcpu=cortex-m33+nodsp -mthumb
 LDSCRIPT_$(MCU) := $(wildcard $(HAL_FOLDER_$(MCU))/*.ld)
 
+# The common a13x rule builds the A133 boards. Add the 64K variants here
+# and keep their debugger files separate from the shared release directory.
+ifneq ($(strip $(TARGETS_A13X)),)
+all: a13x
+a13x:
+	$(QUIET)$(MAKE) $(TARGETS_A13X) MCU_TYPES=A13X OBJ=$(OBJ)/a132 BIN_DIR=$(BIN_DIR) \
+		$(foreach board,$(TARGETS_A13X),$(board)_FILE_NAME=$(board:_A13X=_64K_A13X)) \
+		LDFLAGS_A13X="$(LDFLAGS_A13X) -Wl,--defsym=MCXA132=1"
+endif
+
 SRC_BASE_DIR_$(MCU) := \
 	$(HAL_FOLDER_$(MCU))/Startup \
 	$(HAL_FOLDER_$(MCU))/Drivers/src

@@ -1,5 +1,5 @@
 /*
- * GENERATED FILE - DO NOT EDIT
+ * AM32 linker script based on the generated MCUXpresso memory map
  * Copyright 2008-2013 Code Red Technologies Ltd,
  * Copyright 2013-2024 NXP
  * Generated linker script file for MCXA13X
@@ -19,29 +19,30 @@ MEMORY
   PROGRAM_FLASH (rx)  : ORIGIN = ORIGIN(FLASH_VERSION) + LENGTH(FLASH_VERSION), LENGTH = 0x10000 - LENGTH(BOOT_PROGRAM) - LENGTH(FLASH_VECTAB) - LENGTH(FLASH_VERSION) - 32 - 0x2000 /* 64K bytes (alias Flash) */
   FILE_NAME     (rx)  : ORIGIN = ORIGIN(PROGRAM_FLASH) + LENGTH(PROGRAM_FLASH), LENGTH = 32
   EEPROM        (rx)  : ORIGIN = ORIGIN(FILE_NAME) + LENGTH(FILE_NAME), LENGTH = 0x2000  /*0xe000 - 0x10000*/
-  SRAM 			(rwx) : ORIGIN = 0x20000000, LENGTH = 0x6000 /* 24K bytes (alias RAM) */  
-  SRAMX0 		(rwx) : ORIGIN = 0x4000000, LENGTH = 0x2000 /* 8K bytes (alias RAM2) */  
-  SRAMX1 		(rwx) : ORIGIN = 0x4002000, LENGTH = 0x1000 /* 4K bytes (alias RAM3) */  
+  /* MCXA132 has 16 KiB of SRAM and no SRAMX. Preserve the MCXA133 default. */
+  SRAM          (rwx) : ORIGIN = 0x20000000, LENGTH = DEFINED(MCXA132) ? 0x4000 : 0x6000
+  SRAMX0        (rwx) : ORIGIN = 0x04000000, LENGTH = DEFINED(MCXA132) ? 0 : 0x2000
+  SRAMX1        (rwx) : ORIGIN = 0x04002000, LENGTH = DEFINED(MCXA132) ? 0 : 0x1000
 }
 
   /* Define a symbol for the top of each memory region */
   /* Used for reference */
   __base_PROGRAM_FLASH = 0x0  ; /* PROGRAM_FLASH */  
   __base_Flash = 0x0 ; /* Flash */  
-  __top_PROGRAM_FLASH = 0x0 + 0x20000 ; /* 128K bytes */  
-  __top_Flash = 0x0 + 0x20000 ; /* 128K bytes */  
+  __top_PROGRAM_FLASH = __base_PROGRAM_FLASH + (DEFINED(MCXA132) ? 0x10000 : 0x20000);
+  __top_Flash = __top_PROGRAM_FLASH;
   __base_SRAM = 0x20000000  ; /* SRAM */  
   __base_RAM = 0x20000000 ; /* RAM */  
-  __top_SRAM = 0x20000000 + 0x6000 ; /* 24K bytes */  
-  __top_RAM = 0x20000000 + 0x6000 ; /* 24K bytes */  
+  __top_SRAM = ORIGIN(SRAM) + LENGTH(SRAM);
+  __top_RAM = __top_SRAM;
   __base_SRAMX0 = 0x4000000  ; /* SRAMX0 */  
   __base_RAM2 = 0x4000000 ; /* RAM2 */  
-  __top_SRAMX0 = 0x4000000 + 0x2000 ; /* 8K bytes */  
-  __top_RAM2 = 0x4000000 + 0x2000 ; /* 8K bytes */  
+  __top_SRAMX0 = ORIGIN(SRAMX0) + LENGTH(SRAMX0);
+  __top_RAM2 = __top_SRAMX0;
   __base_SRAMX1 = 0x4002000  ; /* SRAMX1 */  
   __base_RAM3 = 0x4002000 ; /* RAM3 */  
-  __top_SRAMX1 = 0x4002000 + 0x1000 ; /* 4K bytes */  
-  __top_RAM3 = 0x4002000 + 0x1000 ; /* 4K bytes */  
+  __top_SRAMX1 = ORIGIN(SRAMX1) + LENGTH(SRAMX1);
+  __top_RAM3 = __top_SRAMX1;
 
 SECTIONS
 {
